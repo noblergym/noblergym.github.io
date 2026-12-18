@@ -1,7 +1,7 @@
 # NOBLER 헬스 계산기
 
 틱톡 프로필 링크용 헬스 계산기 페이지예요.
-주소: https://juhyeonna94-lang.github.io
+주소: https://noblergym.github.io
 
 ## 들어 있는 계산기
 
