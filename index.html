@@ -203,7 +203,12 @@ footer .b{font-family:var(--num);letter-spacing:.2em;color:#9a9a9a;font-size:13p
 <label class="field"><span class="lbl">벤치</span><div class="inp"><input id="t-bp" data-keep inputmode="decimal" autocomplete="off" placeholder="70" enterkeyhint="next"><em>KG</em></div></label>
 <label class="field"><span class="lbl">데드</span><div class="inp"><input id="t-dl" data-keep inputmode="decimal" autocomplete="off" placeholder="120" enterkeyhint="go"><em>KG</em></div></label>
 </div>
-<p class="hint">최대 1회 무게(1RM) 기준이야. 모르면 <a href="#onerm" data-goto="onerm">1RM 계산기</a>로 먼저 구해봐.</p>
+<div class="grid3">
+<label class="field"><span class="lbl">횟수</span><div class="inp"><input id="t-sqr" data-keep data-opt inputmode="numeric" autocomplete="off" placeholder="1" enterkeyhint="next"><em>회</em></div></label>
+<label class="field"><span class="lbl">횟수</span><div class="inp"><input id="t-bpr" data-keep data-opt inputmode="numeric" autocomplete="off" placeholder="1" enterkeyhint="next"><em>회</em></div></label>
+<label class="field"><span class="lbl">횟수</span><div class="inp"><input id="t-dlr" data-keep data-opt inputmode="numeric" autocomplete="off" placeholder="1" enterkeyhint="done"><em>회</em></div></label>
+</div>
+<p class="hint">1RM을 모르면 든 무게랑 한계까지 한 횟수를 넣어. 알아서 1RM으로 바꿔서 계산해(10회 이하가 정확). 횟수를 비우면 1RM으로 봐. <a href="#onerm" data-goto="onerm">1RM 계산기</a></p>
 <div class="opt" id="t-opt">
 <div class="opt-h"><span>더 정확하게<small>선택</small></span><span class="acc" id="t-acc"></span></div>
 <p class="opt-n">안 적어도 결과는 나와. 적을수록 더 정확하게 나와.</p>
@@ -214,10 +219,22 @@ footer .b{font-family:var(--num);letter-spacing:.2em;color:#9a9a9a;font-size:13p
 </div>
 <span class="lbl">운동 경력</span>
 <div class="chips" role="radiogroup" aria-label="운동 경력" data-name="texp" data-toggle>
-<button type="button" role="radio" aria-checked="false" data-v="a">6개월 미만</button>
-<button type="button" role="radio" aria-checked="false" data-v="b">6개월~2년</button>
-<button type="button" role="radio" aria-checked="false" data-v="c">2~5년</button>
-<button type="button" role="radio" aria-checked="false" data-v="d">5년 이상</button>
+<button type="button" role="radio" aria-checked="false" data-v="0">처음</button>
+<button type="button" role="radio" aria-checked="false" data-v="1.5">3개월 미만</button>
+<button type="button" role="radio" aria-checked="false" data-v="4.5">3~6개월</button>
+<button type="button" role="radio" aria-checked="false" data-v="7.5">6~9개월</button>
+<button type="button" role="radio" aria-checked="false" data-v="10.5">9개월~1년</button>
+<button type="button" role="radio" aria-checked="false" data-v="15">1~1.5년</button>
+<button type="button" role="radio" aria-checked="false" data-v="21">1.5~2년</button>
+<button type="button" role="radio" aria-checked="false" data-v="30">2~3년</button>
+<button type="button" role="radio" aria-checked="false" data-v="48">3~5년</button>
+<button type="button" role="radio" aria-checked="false" data-v="72">5년 이상</button>
+</div>
+<span class="lbl">스쿼트 깊이</span>
+<div class="chips" role="radiogroup" aria-label="스쿼트 깊이" data-name="sqd" data-toggle>
+<button type="button" role="radio" aria-checked="false" data-v="full">풀 (무릎 아래까지)</button>
+<button type="button" role="radio" aria-checked="false" data-v="par">패러렐 (허벅지 수평)</button>
+<button type="button" role="radio" aria-checked="false" data-v="half">하프 (그보다 위)</button>
 </div>
 </div>
 <p class="err" id="t-err" role="alert"></p>
@@ -239,7 +256,15 @@ footer .b{font-family:var(--num);letter-spacing:.2em;color:#9a9a9a;font-size:13p
 <label class="field"><span class="lbl">든 무게</span><div class="inp"><input id="o-w" data-keep inputmode="decimal" autocomplete="off" placeholder="80" enterkeyhint="next"><em>KG</em></div></label>
 <label class="field"><span class="lbl">반복 횟수</span><div class="inp"><input id="o-r" data-keep inputmode="numeric" autocomplete="off" placeholder="8" enterkeyhint="go"><em>회</em></div></label>
 </div>
-<p class="hint">자세 안 무너지고 끝까지 한 세트 기준. 12회 이하일 때 정확해.</p>
+<span class="lbl">세트 끝날 때 더 할 수 있었던 개수</span>
+<div class="chips" role="radiogroup" aria-label="더 할 수 있었던 개수" data-name="rir">
+<button type="button" role="radio" aria-checked="true" data-v="0">0개 (한계)</button>
+<button type="button" role="radio" aria-checked="false" data-v="1">1개</button>
+<button type="button" role="radio" aria-checked="false" data-v="2">2개</button>
+<button type="button" role="radio" aria-checked="false" data-v="3">3개</button>
+<button type="button" role="radio" aria-checked="false" data-v="4">4개 이상</button>
+</div>
+<p class="hint">자세 안 무너진 한 세트 기준. 든 횟수 + 남은 개수가 10회 이하일 때 제일 정확해.</p>
 <p class="err" id="o-err" role="alert"></p>
 <button class="go" type="submit">1RM 계산하기</button>
 </form>
@@ -252,20 +277,58 @@ footer .b{font-family:var(--num);letter-spacing:.2em;color:#9a9a9a;font-size:13p
 <button type="button" role="radio" aria-checked="true" data-v="bulk">근육 키우기</button>
 <button type="button" role="radio" aria-checked="false" data-v="cut">체지방 줄이기</button>
 </div>
-<label class="field" id="b-h-wrap" hidden><span class="lbl">키</span>
-<div class="inp"><input id="b-h" data-keep inputmode="decimal" autocomplete="off" placeholder="175" enterkeyhint="next"><em>CM</em></div></label>
+<div class="seg" role="radiogroup" aria-label="성별" data-name="bsex">
+<button type="button" role="radio" aria-checked="true" data-v="m">남자</button>
+<button type="button" role="radio" aria-checked="false" data-v="f">여자</button>
+</div>
 <div class="grid2">
 <label class="field"><span class="lbl">지금 체중</span><div class="inp"><input id="b-cur" data-keep inputmode="decimal" autocomplete="off" placeholder="60" enterkeyhint="next"><em>KG</em></div></label>
-<label class="field"><span class="lbl">목표 체중</span><div class="inp"><input id="b-tgt" data-keep inputmode="decimal" autocomplete="off" placeholder="70" enterkeyhint="go"><em>KG</em></div></label>
+<label class="field"><span class="lbl">목표 체중</span><div class="inp"><input id="b-tgt" data-keep inputmode="decimal" autocomplete="off" placeholder="70" enterkeyhint="next"><em>KG</em></div></label>
+<label class="field"><span class="lbl">키</span><div class="inp"><input id="b-h" data-keep inputmode="decimal" autocomplete="off" placeholder="175" enterkeyhint="next"><em>CM</em></div></label>
+<label class="field"><span class="lbl">체지방률 <span class="dim">· 선택</span></span><div class="inp"><input id="b-bf" data-keep data-opt inputmode="decimal" autocomplete="off" placeholder="15" enterkeyhint="done"><em>%</em></div></label>
 </div>
-<div id="b-exp-wrap">
+<p class="hint">키는 체지방 줄이기에 꼭 필요해. 체지방률을 넣으면 끝났을 때 체지방률도 계산해줘.</p>
+<div id="b-bulk">
 <span class="lbl">운동 경력</span>
 <div class="chips" role="radiogroup" aria-label="운동 경력" data-name="exp">
 <button type="button" role="radio" aria-checked="true" data-v="0">처음</button>
-<button type="button" role="radio" aria-checked="false" data-v="1">6개월 미만</button>
-<button type="button" role="radio" aria-checked="false" data-v="2">6개월~2년</button>
-<button type="button" role="radio" aria-checked="false" data-v="3">2년 이상</button>
+<button type="button" role="radio" aria-checked="false" data-v="1.5">3개월 미만</button>
+<button type="button" role="radio" aria-checked="false" data-v="4.5">3~6개월</button>
+<button type="button" role="radio" aria-checked="false" data-v="7.5">6~9개월</button>
+<button type="button" role="radio" aria-checked="false" data-v="10.5">9개월~1년</button>
+<button type="button" role="radio" aria-checked="false" data-v="15">1~1.5년</button>
+<button type="button" role="radio" aria-checked="false" data-v="21">1.5~2년</button>
+<button type="button" role="radio" aria-checked="false" data-v="30">2~3년</button>
+<button type="button" role="radio" aria-checked="false" data-v="48">3~5년</button>
+<button type="button" role="radio" aria-checked="false" data-v="72">5년 이상</button>
 </div>
+<span class="lbl">증량 속도 <span class="dim">· 한 달에 체중의</span></span>
+<div class="chips" role="radiogroup" aria-label="증량 속도" data-name="bspd">
+<button type="button" role="radio" aria-checked="false" data-v="0.5">0.5% (아주 천천히)</button>
+<button type="button" role="radio" aria-checked="true" data-v="1">1% (린벌크)</button>
+<button type="button" role="radio" aria-checked="false" data-v="1.5">1.5% (보통)</button>
+<button type="button" role="radio" aria-checked="false" data-v="2">2% (빠르게)</button>
+</div>
+</div>
+<div id="b-cut" hidden>
+<span class="lbl">감량 속도 <span class="dim">· 일주일에 체중의</span></span>
+<div class="chips" role="radiogroup" aria-label="감량 속도" data-name="cspd">
+<button type="button" role="radio" aria-checked="false" data-v="0.5">0.5% (천천히)</button>
+<button type="button" role="radio" aria-checked="true" data-v="0.75">0.75% (보통)</button>
+<button type="button" role="radio" aria-checked="false" data-v="1">1% (빠르게)</button>
+</div>
+<span class="lbl">근력운동</span>
+<div class="chips" role="radiogroup" aria-label="근력운동" data-name="cgym">
+<button type="button" role="radio" aria-checked="true" data-v="y">하면서 뺌</button>
+<button type="button" role="radio" aria-checked="false" data-v="n">안 함</button>
+</div>
+</div>
+<span class="lbl">단백질 <span class="dim">· 하루에 먹는 양</span></span>
+<div class="chips" role="radiogroup" aria-label="하루 단백질 양" data-name="bprot">
+<button type="button" role="radio" aria-checked="false" data-v="p16">체중×1.6g 이상</button>
+<button type="button" role="radio" aria-checked="true" data-v="p12">체중×1.2~1.6g</button>
+<button type="button" role="radio" aria-checked="false" data-v="p08">체중×0.8~1.2g</button>
+<button type="button" role="radio" aria-checked="false" data-v="p00">체중×0.8g 미만</button>
 </div>
 <p class="err" id="b-err" role="alert"></p>
 <button class="go" type="submit">기간 예측하기</button>
@@ -384,6 +447,6 @@ David Laid 탭은 공개 프로필 수치로 만든 비공식 계산이고, 레�
 <div class="toast" id="toast" role="status"></div>
 
 <script>var TIKTOK_ID = '';</script>
-<script src="app.js?v=20261220b"></script>
+<script src="app.js?v=20261220c"></script>
 </body>
 </html>
