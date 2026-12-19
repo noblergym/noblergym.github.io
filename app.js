@@ -107,15 +107,27 @@ var LSC = {
 n: {C: 23, k: 0.5, cap: [1.25, 0.75, 0.375], P: [0.7, 1.0]},
 f: {C: 25, k: 0.7, cap: [1.5, 1.0, 0.5], P: [0.5, 0.8]}
 };
-var LHAB = {
-lfreq: {'12': 0.65, '3': 0.9, '45': 1, '6': 1},
-lprot: {p16: 1, p12: 0.92, p08: 0.82, p00: 0.7}, // 하루 체중 1kg당 1.6g↑ / 1.2~1.6g / 0.8~1.2g / 0.8g↓
-lsleep: {'7': 1, '6': 0.92, '5': 0.8},
-lfood: {good: 1, mid: 0.85, low: 0.65}
+// 근육 붙는 속도 배수 (운동량은 횟수×시간으로 따로 계산)
+var LF = {
+lrir: {'0': 1, '2': 0.95, '4': 0.82, '6': 0.65},           // 세트 끝날 때 더 할 수 있는 개수
+lplace: {gym: 1, home: 0.93, bw: 0.82},                     // 헬스장 / 집(덤벨·밴드) / 맨몸
+lcons: {'0': 1, '1': 0.92, '3': 0.78, '5': 0.62},           // 1년 중 쉬는 기간(달)
+lprot: {p16: 1, p12: 0.92, p08: 0.82, p00: 0.7},            // 하루 체중 1kg당 1.6g↑ / 1.2~1.6 / 0.8~1.2 / 0.8↓
+lsleep: {'4': 0.72, '5': 0.82, '6': 0.92, '7': 1, '8': 1},  // 5h↓ / 5~6 / 6~7 / 7~8 / 8h↑ (10대는 7~8h ×0.96)
+lfood: {lot: 1, good: 1, little: 0.85, same: 0.7, low: 0.5} // 요즘 체중 변화: 월 1kg↑ / 0.5~1 / 조금 / 그대로 / 줄어듦
 };
-var LBEST = {lfreq: '45', lprot: 'p16', lsleep: '7', lfood: 'good'};
+var LFAT = {lot: 1.5, good: 1, little: 0.75, same: 0.5, low: 0.3}; // 증량 때 같이 붙는 지방 배수
+var LKEYS = ['lfreq', 'ltime', 'lrir', 'lplace', 'lcons', 'lprot', 'lsleep', 'lfood'];
 function lAgeMul(a) { return a < 16 ? 0.85 : a < 30 ? 1 : a < 40 ? 0.93 : a < 50 ? 0.85 : a < 60 ? 0.75 : 0.65; }
-function lMul(hab, age) { var m = lAgeMul(age); for (var k in LHAB) m *= LHAB[k][hab[k]]; return m; }
+function lVolRaw(H) { return 0.25 + 0.75 * (1 - Math.exp(-H / 2)); }
+function lVol(freq, hrs) { return Math.min(1, lVolRaw(freq * hrs) / lVolRaw(4.5)); } // 주 4.5시간이면 충분, 넘으면 효과 거의 같음
+function lMul(hab, age) {
+var m = lAgeMul(age) * lVol(Number(hab.lfreq), Number(hab.ltime));
+for (var k in LF) m *= LF[k][hab[k]];
+if (age < 18 && hab.lsleep === '7') m *= 0.96; // 10대 권장 수면은 8~10시간
+return m;
+}
+function lBest(age) { return {lfreq: '5', ltime: '1.25', lrir: '0', lplace: 'gym', lcons: '0', lprot: 'p16', lsleep: age < 18 ? '8' : '7', lfood: 'good'}; }
 function lCutRate(bf, age) {
 var r = bf >= 0.25 ? 0.010 : bf >= 0.20 ? 0.008 : bf >= 0.15 ? 0.007 : bf >= 0.12 ? 0.006 : 0.005;
 return age < 18 ? Math.min(r, 0.006) : r;
@@ -133,7 +145,7 @@ else if (ph === 'bulk' && bf > 0.18) ph = 'cut';
 else if (ph === 'cut' && bf <= 0.14) ph = 'bulk';
 var cap = W * (t < 12 ? sc.cap[0] : t < 24 ? sc.cap[1] : sc.cap[2]) / 100 * 12 / 52;
 var g = Math.min(cap, sc.k / 52 * Math.max(0, LC - L)) * o.mul;
-if (ph === 'bulk') { g = Math.min(g, LT - L); L += g; F += g * (t < 12 ? sc.P[0] : sc.P[1]); }
+if (ph === 'bulk') { g = Math.min(g, LT - L); L += g; F += g * (t < 12 ? sc.P[0] : sc.P[1]) * o.pm; }
 else {
 if (ph === 'cut') L += Math.min(g * (t < 12 ? 0.4 : t < 24 ? 0.2 : 0), Math.max(0, LT - L));
 F = Math.max(F - Math.min(W * lCutRate(bf, o.age), 1), ph === 'fin' ? L / 9 : 0);
@@ -507,8 +519,8 @@ settle(res);
 }
 
 var lastLaid = null;
-var LPICK = [['lexp', '제대로 운동한 기간을 골라줘.'], ['lfreq', '주당 운동 횟수를 골라줘.'], ['lprot', '하루 단백질 양을 골라줘.'], ['lsleep', '수면 시간을 골라줘.'], ['lfood', '먹는 양을 골라줘.']];
-var LTIP = {lfreq: '주 4~5회로 늘리기', lsleep: '7시간 이상 자기', lfood: '체중이 조금씩 늘 만큼 먹기'};
+var LPICK = [['lexp', '제대로 운동한 기간을 골라줘.'], ['lfreq', '주당 운동 횟수를 골라줘.'], ['ltime', '한 번 운동하는 시간을 골라줘.'], ['lrir', '세트 강도를 골라줘.'], ['lplace', '운동 장소를 골라줘.'],
+['lcons', '1년 중 쉬는 기간을 골라줘.'], ['lprot', '하루 단백질 양을 골라줘.'], ['lsleep', '수면 시간을 골라줘.'], ['lfood', '요즘 체중 변화를 골라줘.']];
 function failPick(errEl, msg, name) {
 errEl.textContent = msg;
 var g = document.querySelector('[data-name="' + name + '"]');
@@ -516,14 +528,20 @@ g.classList.remove('flash'); void g.offsetWidth; g.classList.add('flash');
 g.scrollIntoView({behavior: 'smooth', block: 'center'});
 return null;
 }
-function withMul(o, m) { return {h: o.h, w: o.w, bf: o.bf, age: o.age, tm: o.tm, mul: m}; }
+function cp(o) { var r = {}; for (var k in o) r[k] = o[k]; return r; }
 function saveParts(cur, imp) {
 var inf = !isFinite(cur), s = inf ? imp : cur - imp;
 return {pre: inf ? '→ ' : '-', n: s < 24 ? String(Math.max(1, Math.round(s))) : (s / 12).toFixed(1).replace(/\.0$/, ''), u: s < 24 ? '개월' : '년'};
 }
 function saveTxt(cur, imp) { var p = saveParts(cur, imp); return p.pre + p.n + p.u; }
 function saveHtml(cur, imp) { var p = saveParts(cur, imp); return p.pre === '-' ? '<i>-' + p.n + '</i>' + p.u : '→ <i>' + p.n + '</i>' + p.u; }
-function tipLabel(k, d) { return k === 'lprot' ? '단백질 하루 ' + d.prot + 'g 이상 (체중×1.6g)' : LTIP[k]; }
+function tipLabel(k, d) {
+return {
+lfreq: '주 5회로 늘리기', ltime: '한 번에 1시간 이상 하기', lrir: '세트를 한계 직전까지 하기', lplace: '헬스장에서 무게 늘려가기',
+lcons: '쉬는 기간 줄이기 (바빠도 주 2회)', lprot: '단백질 하루 ' + d.prot + 'g 이상 (체중×1.6g)', lsleep: d.age < 18 ? '8시간 이상 자기' : '7시간 이상 자기',
+lfood: d.food === 'lot' ? '조금 덜 먹기 (한 달 0.5~1kg 증가로)' : '더 먹기 (한 달 0.5~1kg 증가로)'
+}[k];
+}
 function calcLaid() {
 var err = $('#l-err'); err.textContent = '';
 var h = num('l-h'), w = num('l-w'), bf = num('l-bf'), age = num('l-age');
@@ -535,25 +553,24 @@ if (!(age >= 13 && age <= 70)) return fail(err, '나이를 13~70세 사이로 �
 for (var i = 0; i < LPICK.length; i++) if (!getSel(LPICK[i][0])) return failPick(err, LPICK[i][1], LPICK[i][0]);
 var ffmi = ffmiOf(w, bf, h);
 if (ffmi > 27) return fail(err, '이 수치면 근육량이 세계 최상급이야. 체중이랑 체지방률을 다시 확인해줘.', 'l-bf');
-var hab = {}, best = {}, allBest = true, k;
-for (k in LHAB) { hab[k] = getSel(k); best[k] = LBEST[k]; if (LHAB[k][hab[k]] < 1) allBest = false; }
-var o = {h: h, w: w, bf: bf, age: age, tm: Number(getSel('lexp')), mul: lMul(hab, age)};
-var months = simLaid(o, LSC.n), fast = simLaid(o, LSC.f), tips = [], allM = null;
+var hab = {}, best = lBest(age), tm = Number(getSel('lexp'));
+LKEYS.forEach(function (k) { hab[k] = getSel(k); });
+function mk(hb) { return {h: h, w: w, bf: bf, age: age, tm: tm, mul: lMul(hb, age), pm: LFAT[hb.lfood]}; }
+var months = simLaid(mk(hab), LSC.n), fast = simLaid(mk(hab), LSC.f), tips = [], allM = null, allHab = cp(hab);
 if (months > 0) {
-for (k in LHAB) {
-if (LHAB[k][hab[k]] >= 1) continue;
-var h2 = {};
-for (var j in hab) h2[j] = hab[j];
-h2[k] = LBEST[k];
-var m2 = simLaid(withMul(o, lMul(h2, age)), LSC.n);
-if (isFinite(m2) && (!isFinite(months) || months - m2 >= 0.5)) tips.push({k: k, m: m2});
-}
+LKEYS.forEach(function (k) {
+if (hab[k] === best[k]) return;
+var h2 = cp(hab); h2[k] = best[k];
+var m2 = simLaid(mk(h2), LSC.n);
+if (isFinite(m2) && (!isFinite(months) || months - m2 >= 0.5)) { tips.push({k: k, m: m2}); allHab[k] = best[k]; }
+});
 tips.sort(function (a, b) { return a.m - b.m; });
-if (tips.length > 1) allM = simLaid(withMul(o, lMul(best, age)), LSC.n);
+if (tips.length > 1) allM = simLaid(mk(allHab), LSC.n);
 }
 var LT = laidLean(h);
 lastLaid = {h: h, w: w, bf: bf, age: age, ffmi: ffmi, months: months, fast: fast, wt: LT / 0.9, gain: Math.max(0, LT - w * (1 - bf / 100)),
-sync: months === 0 ? 100 : Math.min(99, laidSync(ffmi, bf)), tips: tips, allM: allM, allBest: allBest, prot: Math.round(w * 1.6 / 5) * 5};
+sync: months === 0 ? 100 : Math.min(99, laidSync(ffmi, bf)), tips: tips, allM: allM, food: hab.lfood,
+allBest: hab.lfood === 'good' && lMul(hab, age) >= lMul(best, age) - 1e-9, prot: Math.round(w * 1.6 / 5) * 5};
 renderLaid(lastLaid); persist();
 }
 function renderLaid(d) {
@@ -568,7 +585,7 @@ var top = done
 var tips = '';
 if (!done) {
 tips = '<div class="tips"><h3>기간 줄이는 법</h3>' + (d.tips.length
-? d.tips.map(function (t) { return '<div class="tip"><span>' + tipLabel(t.k, d) + '</span><b>' + saveHtml(d.months, t.m) + '</b></div>'; }).join('') +
+? d.tips.slice(0, 4).map(function (t) { return '<div class="tip"><span>' + tipLabel(t.k, d) + '</span><b>' + saveHtml(d.months, t.m) + '</b></div>'; }).join('') +
 (d.allM !== null ? '<div class="tip all"><span>전부 고치면</span><b>' + durTxt(d.allM).txt + '</b></div>' : '')
 : '<div class="tip all"><span>' + (d.allBest ? '습관은 이미 만점이야. 남은 건 꾸준히 버티는 것뿐.' : '지금은 습관을 바꿔도 기간 차이가 거의 없어.') + '</span></div>') + '</div>';
 }
@@ -583,7 +600,7 @@ res.innerHTML =
 '<div class="adj"><span>' + fChip + '</span><span>' + bChip + '</span></div></div>' +
 tips +
 (done ? '<p class="note">약물 없이 근육이 붙는 속도 기준으로 이미 레이드 급이야. 지금처럼 운동·단백질·수면만 챙기면 유지돼.</p>'
-: '<p class="note">약물 없이 근육이 붙는 속도로 계산했어. 근육은 처음에 빨리 붙고 갈수록 느려지고, 중간에 체지방 정리하는 기간까지 넣었어. ‘빠르면’은 근육이 잘 붙는 체질일 때야.</p>') +
+: '<p class="note">약물 없이 근육이 붙는 속도로 계산했어. 근육은 처음에 빨리 붙고 갈수록 느려지고, 많이 먹을수록 살도 같이 쪄서 체지방 정리하는 기간이 늘어나. ‘빠르면’은 근육이 잘 붙는 체질일 때야.</p>') +
 (d.age < 18 ? '<p class="note">10대는 키가 크면 목표 체중도 같이 올라가. 성장이 끝나면 다시 계산해봐.</p>' : '') +
 '<div class="actions"><button type="button" class="btn save" data-card="laid">결과 카드 저장</button><button type="button" class="btn ghost" data-copy>링크 복사</button></div>';
 res.hidden = false;
@@ -759,7 +776,7 @@ return B.c;
 });
 }
 
-var LTIPS = {lfreq: '주 4~5회로 늘리면', lprot: '단백질 챙기면', lsleep: '7시간 이상 자면', lfood: '충분히 먹으면'};
+var LTIPS = {lfreq: '주 5회로 늘리면', ltime: '1시간 이상 하면', lrir: '한계 직전까지 하면', lplace: '헬스장 다니면', lcons: '안 쉬고 하면', lprot: '단백질 챙기면', lsleep: '잠 늘리면', lfood: '먹는 양 맞추면'};
 function cardLaid(d) {
 return ensureFonts('데이비드 레이드 몸까지급완성예상빠르면싱크로율지금목표기준체지방근육더붙일양습관다고치면단축이미달성유지만하면돼약물없이자연으로계산한예측헬스계산기나도해보기이제시작틀잡는중절반넘었어거의왔어직전년개월쯤월늘리면챙기면시간이상자면충분히먹으면남은건버티는뿐만점된몸').then(function () {
 var B = cardBase('데이비드 레이드 몸까지'), x = B.x, W = B.W, done = d.months === 0, D = durTxt(d.months), F = durTxt(d.fast);
