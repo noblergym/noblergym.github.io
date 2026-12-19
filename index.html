@@ -144,6 +144,8 @@ footer .b{font-family:var(--num);letter-spacing:.2em;color:#9a9a9a;font-size:13p
 .ref .rn{font:400 18px var(--num);letter-spacing:.14em;color:#fff;white-space:nowrap}
 .ref .rs{font-size:12.5px;font-weight:800;color:#bdbdbd;text-align:right}
 .chips.flash{border-radius:12px}
+.sec{display:flex;align-items:center;gap:10px;margin:20px 2px 12px;font-size:13px;font-weight:900;letter-spacing:.12em;color:var(--red)}
+.sec::after{content:'';flex:1;height:1px;background:#2a2a2a}
 .sync{margin-top:14px;padding:14px 14px 13px;border-radius:14px;background:#0b0b0b;border:1px solid #2a2a2a}
 .sync .sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;font-weight:800;color:#d0d0d0}
 .sync .sh b{color:var(--red);font-weight:900}
@@ -281,22 +283,57 @@ footer .b{font-family:var(--num);letter-spacing:.2em;color:#9a9a9a;font-size:13p
 <label class="field"><span class="lbl">나이</span><div class="inp"><input id="l-age" data-keep inputmode="numeric" autocomplete="off" placeholder="17" enterkeyhint="done"><em>세</em></div></label>
 </div>
 <p class="hint">체지방률은 인바디처럼 잰 값으로 넣어줘. 없으면 결과가 안 나와.</p>
+<div class="sec">운동</div>
 <span class="lbl">제대로 운동한 기간 <span class="dim">· 쉰 기간 빼고</span></span>
 <div class="chips" role="radiogroup" aria-label="제대로 운동한 기간" data-name="lexp">
 <button type="button" role="radio" aria-checked="false" data-v="0">처음</button>
-<button type="button" role="radio" aria-checked="false" data-v="3">6개월 미만</button>
-<button type="button" role="radio" aria-checked="false" data-v="9">6개월~1년</button>
-<button type="button" role="radio" aria-checked="false" data-v="18">1~2년</button>
-<button type="button" role="radio" aria-checked="false" data-v="36">2~4년</button>
-<button type="button" role="radio" aria-checked="false" data-v="60">4년 이상</button>
+<button type="button" role="radio" aria-checked="false" data-v="1.5">3개월 미만</button>
+<button type="button" role="radio" aria-checked="false" data-v="4.5">3~6개월</button>
+<button type="button" role="radio" aria-checked="false" data-v="7.5">6~9개월</button>
+<button type="button" role="radio" aria-checked="false" data-v="10.5">9개월~1년</button>
+<button type="button" role="radio" aria-checked="false" data-v="15">1~1.5년</button>
+<button type="button" role="radio" aria-checked="false" data-v="21">1.5~2년</button>
+<button type="button" role="radio" aria-checked="false" data-v="30">2~3년</button>
+<button type="button" role="radio" aria-checked="false" data-v="48">3~5년</button>
+<button type="button" role="radio" aria-checked="false" data-v="72">5년 이상</button>
 </div>
 <span class="lbl">주당 운동 횟수</span>
 <div class="chips" role="radiogroup" aria-label="주당 운동 횟수" data-name="lfreq">
-<button type="button" role="radio" aria-checked="false" data-v="12">주 1~2회</button>
+<button type="button" role="radio" aria-checked="false" data-v="1">주 1회</button>
+<button type="button" role="radio" aria-checked="false" data-v="2">주 2회</button>
 <button type="button" role="radio" aria-checked="false" data-v="3">주 3회</button>
-<button type="button" role="radio" aria-checked="false" data-v="45">주 4~5회</button>
+<button type="button" role="radio" aria-checked="false" data-v="4">주 4회</button>
+<button type="button" role="radio" aria-checked="false" data-v="5">주 5회</button>
 <button type="button" role="radio" aria-checked="false" data-v="6">주 6회 이상</button>
 </div>
+<span class="lbl">한 번 운동 시간</span>
+<div class="chips" role="radiogroup" aria-label="한 번 운동 시간" data-name="ltime">
+<button type="button" role="radio" aria-checked="false" data-v="0.4">30분 미만</button>
+<button type="button" role="radio" aria-checked="false" data-v="0.75">30분~1시간</button>
+<button type="button" role="radio" aria-checked="false" data-v="1.25">1~1.5시간</button>
+<button type="button" role="radio" aria-checked="false" data-v="1.75">1.5시간 이상</button>
+</div>
+<span class="lbl">세트 강도 <span class="dim">· 세트 끝날 때 더 할 수 있는 개수</span></span>
+<div class="chips" role="radiogroup" aria-label="세트 강도" data-name="lrir">
+<button type="button" role="radio" aria-checked="false" data-v="0">0~1개 (한계)</button>
+<button type="button" role="radio" aria-checked="false" data-v="2">2~3개</button>
+<button type="button" role="radio" aria-checked="false" data-v="4">4~5개</button>
+<button type="button" role="radio" aria-checked="false" data-v="6">6개 이상 (여유)</button>
+</div>
+<span class="lbl">운동 장소</span>
+<div class="chips" role="radiogroup" aria-label="운동 장소" data-name="lplace">
+<button type="button" role="radio" aria-checked="false" data-v="gym">헬스장</button>
+<button type="button" role="radio" aria-checked="false" data-v="home">집 (덤벨·밴드)</button>
+<button type="button" role="radio" aria-checked="false" data-v="bw">맨몸 운동만</button>
+</div>
+<span class="lbl">1년 중 쉬는 기간 <span class="dim">· 시험·방학·아플 때</span></span>
+<div class="chips" role="radiogroup" aria-label="1년 중 쉬는 기간" data-name="lcons">
+<button type="button" role="radio" aria-checked="false" data-v="0">거의 안 쉼</button>
+<button type="button" role="radio" aria-checked="false" data-v="1">1달 정도</button>
+<button type="button" role="radio" aria-checked="false" data-v="3">2~3달</button>
+<button type="button" role="radio" aria-checked="false" data-v="5">4달 이상</button>
+</div>
+<div class="sec">생활</div>
 <span class="lbl">단백질 <span class="dim">· 하루에 먹는 양</span></span>
 <div class="chips" role="radiogroup" aria-label="하루 단백질 양" data-name="lprot">
 <button type="button" role="radio" aria-checked="false" data-v="p16">체중×1.6g 이상</button>
@@ -306,15 +343,19 @@ footer .b{font-family:var(--num);letter-spacing:.2em;color:#9a9a9a;font-size:13p
 </div>
 <span class="lbl">수면</span>
 <div class="chips" role="radiogroup" aria-label="수면" data-name="lsleep">
-<button type="button" role="radio" aria-checked="false" data-v="7">7시간 이상</button>
+<button type="button" role="radio" aria-checked="false" data-v="4">5시간 미만</button>
+<button type="button" role="radio" aria-checked="false" data-v="5">5~6시간</button>
 <button type="button" role="radio" aria-checked="false" data-v="6">6~7시간</button>
-<button type="button" role="radio" aria-checked="false" data-v="5">6시간 미만</button>
+<button type="button" role="radio" aria-checked="false" data-v="7">7~8시간</button>
+<button type="button" role="radio" aria-checked="false" data-v="8">8시간 이상</button>
 </div>
-<span class="lbl">먹는 양</span>
-<div class="chips" role="radiogroup" aria-label="먹는 양" data-name="lfood">
-<button type="button" role="radio" aria-checked="false" data-v="good">충분히 먹음</button>
-<button type="button" role="radio" aria-checked="false" data-v="mid">보통</button>
-<button type="button" role="radio" aria-checked="false" data-v="low">적게 먹음</button>
+<span class="lbl">먹는 양 <span class="dim">· 요즘 체중 변화</span></span>
+<div class="chips" role="radiogroup" aria-label="요즘 체중 변화" data-name="lfood">
+<button type="button" role="radio" aria-checked="false" data-v="lot">한 달 1kg 넘게 늘어</button>
+<button type="button" role="radio" aria-checked="false" data-v="good">한 달 0.5~1kg 늘어</button>
+<button type="button" role="radio" aria-checked="false" data-v="little">조금씩 늘어</button>
+<button type="button" role="radio" aria-checked="false" data-v="same">거의 그대로</button>
+<button type="button" role="radio" aria-checked="false" data-v="low">줄어드는 중</button>
 </div>
 <p class="err" id="l-err" role="alert"></p>
 <button class="go" type="submit">레이드 몸까지 기간 보기</button>
@@ -343,6 +384,6 @@ David Laid 탭은 공개 프로필 수치로 만든 비공식 계산이고, 레�
 <div class="toast" id="toast" role="status"></div>
 
 <script>var TIKTOK_ID = '';</script>
-<script src="app.js?v=20261220"></script>
+<script src="app.js?v=20261220b"></script>
 </body>
 </html>
