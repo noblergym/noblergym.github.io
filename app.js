@@ -71,60 +71,74 @@ return th[4] - (th[4] - th[3]) * Math.log(1 - (p - 95) / 4.5);
 function tierOf(p) { var k = 0; while (k < BOUNDS.length && p >= BOUNDS[k]) k++; return k; }
 function topTxt(p) { var top = 100 - p; return top < 1 ? '상위 1% 이내' : '상위 ' + Math.round(top) + '%'; }
 
+// 1RM 추정: 7개 공식 평균 (Epley, Brzycki, Lander, Lombardi, Mayhew, O'Conner, Wathan)
 function oneRM(w, r) {
-if (r === 1) return w;
-var epley = w * (1 + r / 30), brzycki = w * 36 / (37 - r);
-return (epley + brzycki) / 2;
+if (r <= 1) return w;
+var f = [w * (1 + r / 30), w * 36 / (37 - r), 100 * w / (101.3 - 2.67123 * r), w * Math.pow(r, 0.1),
+100 * w / (52.2 + 41.9 * Math.exp(-0.055 * r)), w * (1 + 0.025 * r), 100 * w / (48.8 + 53.8 * Math.exp(-0.075 * r))];
+return f.reduce(function (a, b) { return a + b; }, 0) / f.length;
 }
 
-var BULK = {normal: [0.010, 0.006, 0.003], fast: [0.015, 0.010, 0.005]};
-var EXP_OFFSET = {'0': 0, '1': 3, '2': 12, '3': 30};
-function simBulk(w0, tgt, off, r) {
-var w = w0, m = 0, pts = [[0, w0]];
+// 몸 변화 모델 (계산 기준은 README 참고)
+var BPROT = {p16: 1, p12: 0.92, p08: 0.82, p00: 0.7};
+function musclePot(t, sex) {
+var r = t < 12 ? 0.010 : t < 24 ? 0.005 : t < 48 ? 0.0025 : 0.0015;
+return sex === 'f' ? r * 0.5 : r;
+}
+function simBulk(w0, tgt, t0, spd, sex, pf) {
+var w = w0, m = 0, mus = 0, pts = [[0, 0]], mpts = [[0, 0]];
 while (m < 240) {
-var tr = off + m, rate = tr < 12 ? r[0] : tr < 24 ? r[1] : r[2];
-var nw = w * (1 + rate);
-if (nw >= tgt) { var f = (tgt - w) / (nw - w); pts.push([m + f, tgt]); return {months: m + f, pts: pts}; }
-w = nw; m++; pts.push([m, w]);
+var dw = w * spd, pot = w * musclePot(t0 + m, sex) * pf, last = w + dw >= tgt, f = last ? (tgt - w) / dw : 1;
+mus += pot * (1 - Math.exp(-dw / pot)) * f;
+w = last ? tgt : w + dw; m += f;
+pts.push([m, w - w0]); mpts.push([m, mus]);
+if (last) return {months: m, muscle: mus, pts: pts, mpts: mpts};
 }
-return {months: Infinity, pts: pts};
+return {months: Infinity, muscle: mus, pts: pts, mpts: mpts};
 }
-function simCut(w0, tgt, rate) {
-var w = w0, k = 0, pts = [[0, w0]];
+var BLOSS = {p16: 0.6, p12: 0.8, p08: 1, p00: 1.2};
+var CSPEED = {'0.5': 0.8, '0.75': 1, '1': 1.25};
+function leanShare(o) {
+var s = 0.25 * (o.gym ? 0.5 : 1) * BLOSS[o.prot] * CSPEED[o.spd];
+if (o.bf !== null) {
+if (o.bf < (o.sex === 'f' ? 20 : 12)) s *= 1.5;
+else if (o.bf > (o.sex === 'f' ? 33 : 25)) s *= 0.7;
+}
+return Math.max(0.03, Math.min(0.45, s));
+}
+function simCut(w0, tgt, rate, share) {
+var w = w0, k = 0, pts = [[0, 0]], fpts = [[0, 0]];
 while (k < 1040) {
-var nw = w - Math.min(w * rate, 0.8);
-if (nw <= tgt) { var f = (w - tgt) / (w - nw), m = (k + f) / 4.345; pts.push([m, tgt]); return {months: m, pts: pts}; }
-w = nw; k++; pts.push([k / 4.345, w]);
+var nw = w - Math.min(w * rate, 1);
+if (nw <= tgt) { var mo = (k + (w - tgt) / (w - nw)) / 4.345; pts.push([mo, w0 - tgt]); fpts.push([mo, (w0 - tgt) * (1 - share)]); return {months: mo, pts: pts, fpts: fpts}; }
+w = nw; k++; pts.push([k / 4.345, w0 - w]); fpts.push([k / 4.345, (w0 - w) * (1 - share)]);
 }
-return {months: Infinity, pts: pts};
+return {months: Infinity, pts: pts, fpts: fpts};
 }
 
-// David Laid: 레이드 급 = 정규화 FFMI 22 + 체지방 10% (188cm·84~89kg, 체지방 추정 약 10%)
+// David Laid 모델 (계산 기준은 README 참고)
 var LAID = {ffmi: 22, bf: 10};
-// n = 보통(체질 평균, 자연 한계 FFMI 23) / f = 빠르면(체질 상위권, 한계 25)
-// k = 한계까지 남은 근육 중 1년에 붙는 비율, cap = 운동 연차별 월 최대 근육 증가(체중 %), P = 증량 때 근육 1kg당 같이 붙는 지방
 var LSC = {
 n: {C: 23, k: 0.5, cap: [1.25, 0.75, 0.375], P: [0.7, 1.0]},
 f: {C: 25, k: 0.7, cap: [1.5, 1.0, 0.5], P: [0.5, 0.8]}
 };
-// 근육 붙는 속도 배수 (운동량은 횟수×시간으로 따로 계산)
 var LF = {
-lrir: {'0': 1, '2': 0.95, '4': 0.82, '6': 0.65},           // 세트 끝날 때 더 할 수 있는 개수
-lplace: {gym: 1, home: 0.93, bw: 0.82},                     // 헬스장 / 집(덤벨·밴드) / 맨몸
-lcons: {'0': 1, '1': 0.92, '3': 0.78, '5': 0.62},           // 1년 중 쉬는 기간(달)
-lprot: {p16: 1, p12: 0.92, p08: 0.82, p00: 0.7},            // 하루 체중 1kg당 1.6g↑ / 1.2~1.6 / 0.8~1.2 / 0.8↓
-lsleep: {'4': 0.72, '5': 0.82, '6': 0.92, '7': 1, '8': 1},  // 5h↓ / 5~6 / 6~7 / 7~8 / 8h↑ (10대는 7~8h ×0.96)
-lfood: {lot: 1, good: 1, little: 0.85, same: 0.7, low: 0.5} // 요즘 체중 변화: 월 1kg↑ / 0.5~1 / 조금 / 그대로 / 줄어듦
+lrir: {'0': 1, '2': 0.95, '4': 0.82, '6': 0.65},
+lplace: {gym: 1, home: 0.93, bw: 0.82},
+lcons: {'0': 1, '1': 0.92, '3': 0.78, '5': 0.62},
+lprot: {p16: 1, p12: 0.92, p08: 0.82, p00: 0.7},
+lsleep: {'4': 0.72, '5': 0.82, '6': 0.92, '7': 1, '8': 1},
+lfood: {lot: 1, good: 1, little: 0.85, same: 0.7, low: 0.5}
 };
-var LFAT = {lot: 1.5, good: 1, little: 0.75, same: 0.5, low: 0.3}; // 증량 때 같이 붙는 지방 배수
+var LFAT = {lot: 1.5, good: 1, little: 0.75, same: 0.5, low: 0.3};
 var LKEYS = ['lfreq', 'ltime', 'lrir', 'lplace', 'lcons', 'lprot', 'lsleep', 'lfood'];
 function lAgeMul(a) { return a < 16 ? 0.85 : a < 30 ? 1 : a < 40 ? 0.93 : a < 50 ? 0.85 : a < 60 ? 0.75 : 0.65; }
 function lVolRaw(H) { return 0.25 + 0.75 * (1 - Math.exp(-H / 2)); }
-function lVol(freq, hrs) { return Math.min(1, lVolRaw(freq * hrs) / lVolRaw(4.5)); } // 주 4.5시간이면 충분, 넘으면 효과 거의 같음
+function lVol(freq, hrs) { return Math.min(1, lVolRaw(freq * hrs) / lVolRaw(4.5)); }
 function lMul(hab, age) {
 var m = lAgeMul(age) * lVol(Number(hab.lfreq), Number(hab.ltime));
 for (var k in LF) m *= LF[k][hab[k]];
-if (age < 18 && hab.lsleep === '7') m *= 0.96; // 10대 권장 수면은 8~10시간
+if (age < 18 && hab.lsleep === '7') m *= 0.96;
 return m;
 }
 function lBest(age) { return {lfreq: '5', ltime: '1.25', lrir: '0', lplace: 'gym', lcons: '0', lprot: 'p16', lsleep: age < 18 ? '8' : '7', lfood: 'good'}; }
@@ -134,7 +148,6 @@ return age < 18 ? Math.min(r, 0.006) : r;
 }
 function laidLean(hcm) { var h = hcm / 100; return (LAID.ffmi - 6.1 * (1.8 - h)) * h * h; }
 function ffmiOf(w, bf, hcm) { var h = hcm / 100; return w * (1 - bf / 100) / (h * h) + 6.1 * (1.8 - h); }
-// 주 단위 시뮬레이션: 체지방 18% 넘으면 14%까지 감량 → 증량 반복, 근육 목표 채우면 10%까지 마무리 감량
 function simLaid(o, sc) {
 var h = o.h / 100, LT = laidLean(o.h), LC = (sc.C - 6.1 * (1.8 - h)) * h * h;
 var L = o.w * (1 - o.bf / 100), F = o.w * o.bf / 100, t = o.tm, wk = 0, ph = F / (L + F) > 0.18 ? 'cut' : 'bulk';
@@ -156,7 +169,7 @@ return Infinity;
 }
 function laidSync(ffmi, bf) {
 var m = Math.max(0, Math.min(1, (ffmi - 16) / (LAID.ffmi - 16))), l = Math.max(0, Math.min(1, (25 - bf) / 15));
-return Math.round(100 * m * (0.7 + 0.3 * l)); // 근육이 있어야 체지방 낮은 것도 보임
+return Math.round(100 * m * (0.7 + 0.3 * l));
 }
 var SYNC_LV = [[100, '레이드 급 달성'], [90, '레이드 직전'], [75, '거의 다 왔어'], [50, '절반 넘었어'], [30, '틀 잡는 중'], [0, '이제 시작']];
 function syncLv(s) { for (var i = 0; i < SYNC_LV.length; i++) if (s >= SYNC_LV[i][0]) return SYNC_LV[i][1]; return SYNC_LV[SYNC_LV.length - 1][1]; }
@@ -170,8 +183,8 @@ function setSel(name, v) {
 $$('[data-name="' + name + '"] button').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.v === v)); });
 if (name === 'mode') {
 var cut = v === 'cut';
-$('#b-h-wrap').hidden = !cut;
-$('#b-exp-wrap').hidden = cut;
+$('#b-bulk').hidden = cut;
+$('#b-cut').hidden = !cut;
 }
 }
 function durTxt(m) {
@@ -281,7 +294,7 @@ o.series.forEach(function (s) { all = all.concat(s.pts); });
 var tMax = Math.max.apply(null, all.map(function (p) { return p[0]; })) || 1;
 var lo = Math.min.apply(null, all.map(function (p) { return p[1]; }));
 var hi = Math.max.apply(null, all.map(function (p) { return p[1]; }));
-var pad = Math.max(1, (hi - lo) * 0.15); lo -= pad; hi += pad;
+var pad = Math.max(1, (hi - lo) * 0.15); lo -= pad; hi += pad; if (o.floor !== undefined) lo = Math.max(lo, o.floor);
 var fs = o.fs, L = X + fs * 2.6, R = X + W - fs * 0.6, T = Y + fs * 0.6, B = Y + H - fs * 1.7;
 function sx(t) { return L + (R - L) * t / tMax; }
 function sy(w) { return B - (B - T) * (w - lo) / (hi - lo); }
@@ -323,17 +336,18 @@ if (TEEN[a]) return TEEN[a];
 if (a <= 40) return 1;
 return MAST[Math.min(80, a) - 40];
 }
-var EXP_EXPECT = {a: 12, b: 35, c: 65, d: 85};
-var EXP_NAME = {a: '6개월 미만', b: '6개월~2년', c: '2~5년', d: '5년 이상'};
+function expPct(m) { return 5 + 85 * (1 - Math.exp(-m / 30)); } // 평범하게 m개월 운동한 사람의 예상 백분위
+var SQ_DEPTH = {full: 1, par: 1, half: 0.86}; // 하프 스쿼트는 패러렐보다 약 14% 더 들림
 function optCount() {
 var n = 0;
 ['t-age', 't-h', 't-bf'].forEach(function (id) { if ($('#' + id).value.trim() !== '') n++; });
 if (getSel('texp')) n++;
+if (getSel('sqd')) n++;
 return n;
 }
 function updAcc() {
-var n = optCount(), L = ['기본', '조금 정확', '정확', '꽤 정확', '최대'];
-$('#t-acc').innerHTML = '정확도 <i>' + '●'.repeat(n + 1) + '<span style="color:#333">' + '●'.repeat(4 - n) + '</span></i> ' + L[n];
+var n = optCount(), L = ['기본', '조금 정확', '정확', '꽤 정확', '매우 정확', '최대'];
+$('#t-acc').innerHTML = '정확도 <i>' + '●'.repeat(n + 1) + '<span style="color:#333">' + '●'.repeat(5 - n) + '</span></i> ' + L[n];
 }
 
 function calcTotal() {
@@ -342,6 +356,14 @@ var sex = getSel('sex'), bw = num('t-bw'), sq = num('t-sq'), bp = num('t-bp'), d
 if (!(bw >= 30 && bw <= 200)) return fail(err, '체중을 30~200kg 사이로 적어줘.', 't-bw');
 var chk = [[sq, 't-sq', '스쿼트'], [bp, 't-bp', '벤치'], [dl, 't-dl', '데드']];
 for (var i = 0; i < 3; i++) if (!(chk[i][0] > 0 && chk[i][0] <= 500)) return fail(err, chk[i][2] + ' 무게를 적어줘. (1~500kg)', chk[i][1]);
+var rchk = [['t-sqr', '스쿼트'], ['t-bpr', '벤치'], ['t-dlr', '데드']], rp = [], anyR = false;
+for (i = 0; i < 3; i++) {
+var rv = num(rchk[i][0]); if (isNaN(rv)) rv = 1;
+if (!(Number.isInteger(rv) && rv >= 1 && rv <= 15)) return fail(err, rchk[i][1] + ' 횟수는 1~15회로 적어줘. 비우면 1회(1RM)로 계산해.', rchk[i][0]);
+rp.push(rv); if (rv > 1) anyR = true;
+}
+var sqd = getSel('sqd');
+sq = Math.round(oneRM(sq, rp[0]) * (SQ_DEPTH[sqd] || 1) * 2) / 2; bp = Math.round(oneRM(bp, rp[1]) * 2) / 2; dl = Math.round(oneRM(dl, rp[2]) * 2) / 2;
 var age = num('t-age'), ht = num('t-h'), bf = num('t-bf'), exp = getSel('texp');
 if (!isNaN(age) && !(age >= 10 && age <= 90)) return fail(err, '나이는 10~90세 사이로 적어줘. 모르면 비워도 돼.', 't-age');
 if (!isNaN(ht) && !(ht >= 120 && ht <= 230)) return fail(err, '키는 120~230cm 사이로 적어줘. 모르면 비워도 돼.', 't-h');
@@ -364,10 +386,12 @@ var adj = [];
 if (ac !== 1) adj.push(Math.round(age) + '세 기준 (×' + ac.toFixed(2) + ')');
 if (!isNaN(bf)) adj.push('체지방 ' + fmt(bf) + '% 반영');
 else if (bfEst) adj.push('키로 체지방 추정 반영');
+if (anyR) adj.push('횟수로 1RM 추정');
+if (sqd === 'half') adj.push('하프 스쿼트 보정 ×0.86');
 var ffmi = null;
 if (!isNaN(ht) && !isNaN(bf)) { var hm = ht / 100; ffmi = bw * (1 - bf / 100) / (hm * hm) + 6.1 * (1.8 - hm); }
 var expV = null;
-if (exp) { var dlt = p - EXP_EXPECT[exp]; expV = {name: EXP_NAME[exp], txt: dlt >= 12 ? '빠른 편' : dlt <= -12 ? '느린 편' : '평균'}; }
+if (exp) { var dlt = p - expPct(Number(exp)); expV = {name: document.querySelector('[data-name="texp"] [aria-checked="true"]').textContent, txt: dlt >= 12 ? '빠른 편' : dlt <= -12 ? '느린 편' : '평균'}; }
 var ps = lifts.map(function (l) { return l.p; }), weak = null;
 if (Math.max.apply(null, ps) - Math.min.apply(null, ps) >= 8) weak = lifts.reduce(function (a, b) { return b.p < a.p ? b : a; }).k;
 var next = null;
@@ -388,7 +412,7 @@ if (d.ffmi !== null) chips.push('근육량 지수 FFMI ' + d.ffmi.toFixed(1) + '
 if (d.expV) chips.push('경력(' + d.expV.name + ') 대비 ' + d.expV.txt);
 var h = chips.length ? '<div class="adj">' + chips.map(function (c) { return '<span>' + c + '</span>'; }).join('') + '</div>' : '';
 if (d.adj.length && Math.round(100 - d.rawP) !== Math.round(100 - d.p)) h += '<p class="adjn">보정 전에는 <b>' + topTxt(d.rawP) + '</b> · ' + TIERS[tierOf(d.rawP)].kr + '</p>';
-if (d.nOpt < 4) h += '<p class="adjn">나이·키·체지방률·경력을 적으면 더 정확하게 나와. <a href="#total" data-opt-go>적으러 가기</a></p>';
+if (d.nOpt < 5) h += '<p class="adjn">나이·키·체지방률·경력·스쿼트 깊이를 적으면 더 정확하게 나와. <a href="#total" data-opt-go>적으러 가기</a></p>';
 return h;
 }
 function renderTotal(d) {
@@ -426,15 +450,15 @@ settle(res);
 }
 
 var lastOne = null;
-var PCT_ROWS = [[90, '약 3~4회', '근력'], [85, '약 6회', '근력'], [80, '약 8회', '근비대'], [75, '약 10회', '근비대'], [70, '약 12회', '근지구력·자세']];
+var PCT_ROWS = [[95, '약 2회', '근력'], [90, '약 4회', '근력'], [85, '약 6회', '근력'], [80, '약 8회', '근비대'], [75, '약 10회', '근비대'], [70, '약 11~12회', '근비대'], [65, '약 15회', '근지구력']];
 function calcOne() {
 var err = $('#o-err'); err.textContent = '';
 var w = num('o-w'), r = num('o-r'), lift = getSel('lift');
 if (!(w > 0 && w <= 500)) return fail(err, '든 무게를 적어줘. (1~500kg)', 'o-w');
-if (!(Number.isInteger(r) && r >= 1 && r <= 12)) return fail(err, '횟수는 1~12회 사이로 적어줘. 그 이상은 계산이 부정확해져.', 'o-r');
-var rm = oneRM(w, r), rmR = Math.round(rm);
+if (!(Number.isInteger(r) && r >= 1 && r <= 15)) return fail(err, '횟수는 1~15회 사이로 적어줘. 그 이상은 계산이 부정확해져.', 'o-r');
+var rir = Number(getSel('rir') || 0), rm = oneRM(w, r + rir), rmR = Math.round(rm);
 var rows = PCT_ROWS.map(function (a) { return {pc: a[0], kg: Math.round(rm * a[0] / 100 / 2.5) * 2.5, reps: a[1], goal: a[2]}; });
-lastOne = {lift: lift, w: w, r: r, rm: rmR, rows: rows};
+lastOne = {lift: lift, w: w, r: r, rir: rir, rm: rmR, rows: rows};
 renderOne(lastOne); persist();
 }
 function renderOne(d) {
@@ -447,8 +471,10 @@ var canFill = d.lift !== 'etc';
 res.innerHTML =
 '<div class="ten" style="color:var(--red)">ONE REP MAX</div><div class="tkr">' + LIFT_NAME[d.lift] + '</div>' +
 '<div class="big"><span class="n" id="o-num">0</span><span class="u">KG</span></div>' +
-'<div class="cap">' + fmt(d.w) + 'kg × ' + d.r + '회로 계산한 최대 1회 무게</div>' +
+'<div class="cap">' + fmt(d.w) + 'kg × ' + d.r + '회' + (d.rir ? ' · ' + (d.rir >= 4 ? '4개 이상' : d.rir + '개') + ' 남김으로' : '로') + ' 계산한 최대 1회 무게</div>' +
 '<div class="ptable">' + rowsHtml + '</div>' +
+(d.r + d.rir > 10 ? '<p class="note">횟수가 10회를 넘으면 오차가 커져. 조금 더 무겁게 10회 이하로 재면 더 정확해.</p>' : '') +
+(d.lift === 'dl' ? '<p class="note">데드리프트는 공식이 실제 1RM보다 조금 낮게 나오는 편이야.</p>' : '') +
 '<p class="note">최대 무게는 직접 들지 말고 여기서 계산해. 진짜 도전은 보조자 있을 때만.</p>' +
 '<div class="actions"><button type="button" class="btn save" data-card="one">결과 카드 저장</button>' +
 (canFill ? '<button type="button" class="btn ghost" data-fill>3대에 넣기</button>' : '<button type="button" class="btn ghost" data-copy>링크 복사</button>') + '</div>';
@@ -460,7 +486,7 @@ settle(res);
 function fillTotal() {
 if (!lastOne || lastOne.lift === 'etc') return;
 var id = {sq: 't-sq', bp: 't-bp', dl: 't-dl'}[lastOne.lift];
-$('#' + id).value = fmt(lastOne.rm); persist();
+$('#' + id).value = fmt(lastOne.rm); $('#' + id + 'r').value = ''; persist();
 $('#t-res').hidden = true;
 showTab('total', true);
 var box = $('#' + id).closest('.inp'); box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash');
@@ -471,49 +497,61 @@ toast(LIFT_SHORT[lastOne.lift] + '에 ' + fmt(lastOne.rm) + 'kg 넣었어');
 var lastBody = null;
 function calcBody() {
 var err = $('#b-err'); err.textContent = '';
-var mode = getSel('mode'), cur = num('b-cur'), tgt = num('b-tgt'), a, b, h = null;
+var mode = getSel('mode'), sex = getSel('bsex') || 'm', cur = num('b-cur'), tgt = num('b-tgt'), h = num('b-h'), bf = num('b-bf'), prot = getSel('bprot') || 'p12', d;
 if (!(cur >= 30 && cur <= 200)) return fail(err, '지금 체중을 30~200kg 사이로 적어줘.', 'b-cur');
 if (!(tgt >= 30 && tgt <= 200)) return fail(err, '목표 체중을 30~200kg 사이로 적어줘.', 'b-tgt');
+if (!isNaN(h) && !(h >= 120 && h <= 220)) return fail(err, '키를 120~220cm 사이로 적어줘.', 'b-h');
+if (!isNaN(bf) && !(bf >= 3 && bf <= 60)) return fail(err, '체지방률은 3~60% 사이로 적어줘. 모르면 비워도 돼.', 'b-bf');
 if (mode === 'bulk') {
 if (tgt <= cur) return fail(err, '근육 키우기는 목표 체중이 지금보다 높아야 해. 빼는 거면 ‘체지방 줄이기’를 골라줘.', 'b-tgt');
-var off = EXP_OFFSET[getSel('exp')];
-a = simBulk(cur, tgt, off, BULK.normal); b = simBulk(cur, tgt, off, BULK.fast);
+var t0 = Number(getSel('exp') || 0), r = simBulk(cur, tgt, t0, Number(getSel('bspd') || 1) / 100, sex, BPROT[prot]);
+var gain = tgt - cur, mus = Math.min(r.muscle, gain);
+d = {mode: mode, cur: cur, tgt: tgt, months: r.months, a: r.pts, b: r.mpts, leg: ['늘어난 체중', '그중 근육'], muscle: mus, fat: gain - mus,
+perMonth: isFinite(r.months) ? gain / r.months : 0, rec: t0 < 24 ? '1~2%' : t0 < 48 ? '1% 안팎' : '0.5% 안팎'};
 } else {
-h = num('b-h');
-if (!(h >= 120 && h <= 220)) return fail(err, '키를 120~220cm 사이로 적어줘.', 'b-h');
+if (isNaN(h)) return fail(err, '체지방 줄이기는 키가 꼭 필요해. 120~220cm 사이로 적어줘.', 'b-h');
 if (tgt >= cur) return fail(err, '체지방 줄이기는 목표 체중이 지금보다 낮아야 해.', 'b-tgt');
 var minW = Math.ceil(18.5 * Math.pow(h / 100, 2) * 10) / 10;
 if (cur <= minW) return fail(err, '키 ' + fmt(h) + 'cm에 ' + fmt(cur) + 'kg면 이미 마른 편이야. 빼는 것보다 ‘근육 키우기’를 추천해.', 'b-cur');
 if (tgt < minW) return fail(err, '키 ' + fmt(h) + 'cm면 목표는 ' + fmt(minW) + 'kg 이상으로 잡아줘. 그 아래는 건강한 범위를 벗어나.', 'b-tgt');
-a = simCut(cur, tgt, 0.005); b = simCut(cur, tgt, 0.007);
+var cs = getSel('cspd') || '0.75', share = leanShare({gym: getSel('cgym') !== 'n', prot: prot, spd: cs, bf: isNaN(bf) ? null : bf, sex: sex});
+var loss = cur - tgt, fatL = loss * (1 - share);
+if (!isNaN(bf)) {
+var bfEnd = (cur * bf / 100 - fatL) / tgt * 100, floor = sex === 'f' ? 16 : 8;
+if (bfEnd < floor) return fail(err, '이 목표면 체지방이 ' + fmt(Math.max(0, bfEnd)) + '%까지 내려가. 체지방 ' + (sex === 'f' ? '16%' : '8%') + ' 아래는 몸에 무리라 목표 체중을 올려줘.', 'b-tgt');
 }
-lastBody = {mode: mode, cur: cur, tgt: tgt, h: h, months: a.months, fast: b.months, ptsN: a.pts, ptsF: b.pts,
-perMonth: isFinite(a.months) ? (tgt - cur) / a.months : 0};
-renderBody(lastBody); persist();
+var rr = simCut(cur, tgt, Number(cs) / 100, share);
+d = {mode: mode, cur: cur, tgt: tgt, months: rr.months, a: rr.pts, b: rr.fpts, leg: ['빠진 체중', '그중 지방'], fat: fatL, muscle: loss - fatL,
+perWeek: isFinite(rr.months) ? loss / (rr.months * 4.345) : 0};
+}
+if (!isNaN(bf)) { d.bf0 = bf; d.bf1 = (cur * bf / 100 + (mode === 'bulk' ? d.fat : -d.fat)) / tgt * 100; }
+lastBody = d; renderBody(d); persist();
 }
 function renderBody(d) {
-var res = $('#b-res'), D = durTxt(d.months), F = durTxt(d.fast);
-var bulk = d.mode === 'bulk', diff = d.tgt - d.cur;
+var res = $('#b-res'), D = durTxt(d.months), bulk = d.mode === 'bulk', diff = d.tgt - d.cur;
 res.style.setProperty('--tc', RED);
 res.innerHTML =
 '<span class="mtag">' + (bulk ? '근육 키우기' : '체지방 줄이기') + '</span>' +
 '<div class="cap" style="margin-top:14px">목표까지</div>' +
 '<div class="big" style="margin-top:2px"><span class="n" id="b-num">' + D.n + '</span><span class="uk">' + D.u + '</span></div>' +
-'<div class="cap">' + fmt(d.cur) + 'kg → ' + fmt(d.tgt) + 'kg (' + (diff > 0 ? '+' : '') + fmt(diff) + 'kg) · ' + (isFinite(d.months) ? dateAfter(d.months) : '') + '</div>' +
-'<div class="mile"><span>빠르면</span><b class="kr">' + F.txt + '</b></div>' +
-'<div class="mile" style="margin-top:8px"><span>한 달 평균</span><b>' + (d.perMonth > 0 ? '+' : '') + fmt(d.perMonth) + 'KG</b></div>' +
-'<div class="chartbox"><canvas id="b-chart" aria-label="체중 변화 예측 그래프"></canvas>' +
-'<div class="legend"><span><i></i>보통</span><span><i class="d"></i>빠르면</span></div></div>' +
+'<div class="cap">' + fmt(d.cur) + 'kg → ' + fmt(d.tgt) + 'kg (' + (diff > 0 ? '+' : '') + fmt(diff) + 'kg)' + (isFinite(d.months) ? ' · ' + dateAfter(d.months) : '') + '</div>' +
+(bulk
+? '<div class="mile"><span>그중 근육</span><b>+' + fmt(d.muscle) + 'KG</b></div><div class="mile" style="margin-top:8px"><span>그중 지방</span><b>+' + fmt(d.fat) + 'KG</b></div>'
+: '<div class="mile"><span>빠지는 지방</span><b>-' + fmt(d.fat) + 'KG</b></div><div class="mile" style="margin-top:8px"><span>근육 등 <span class="dim" style="font-size:12px">수분 포함</span></span><b>-' + fmt(d.muscle) + 'KG</b></div>') +
+(d.bf0 !== undefined ? '<div class="mile" style="margin-top:8px"><span>체지방률</span><b class="kr">' + fmt(d.bf0) + '% → ' + fmt(d.bf1) + '%</b></div>' : '') +
+'<div class="mile" style="margin-top:8px"><span>' + (bulk ? '한 달 평균' : '한 주 평균') + '</span><b>' + (bulk ? '+' + fmt(d.perMonth) : '-' + fmt(d.perWeek)) + 'KG</b></div>' +
+'<div class="chartbox"><canvas id="b-chart" aria-label="몸 변화 예측 그래프"></canvas>' +
+'<div class="legend"><span><i></i>' + d.leg[0] + '</span><span><i class="d"></i>' + d.leg[1] + '</span></div></div>' +
 '<p class="note">' + (bulk
-? '근육 위주로 찌우는 현실적인 속도 기준이야. 운동할수록 속도는 점점 느려져. 10대 성장기엔 키가 크면서 더 빨리 늘 수 있어.'
-: '굶어서 빼면 근육부터 빠져. 단백질 챙기면서 천천히 빼는 속도로 계산했어.') + '</p>' +
+? '근육은 경력에 따라 한 달에 붙을 수 있는 양이 정해져 있어서, 빨리 찌울수록 지방 비율이 커져. 네 경력이면 한 달에 체중의 ' + d.rec + ' 정도로 찌우는 게 근육 비율이 좋아.'
+: '천천히 빼고, 근력운동하고, 단백질을 챙길수록 근육이 덜 빠져. 처음 1~2주는 수분이 빠져서 더 많이 빠지는 게 정상이야.') + '</p>' +
 '<div class="actions"><button type="button" class="btn save" data-card="body">결과 카드 저장</button><button type="button" class="btn ghost" data-copy>링크 복사</button></div>';
 res.hidden = false;
 res.style.animation = 'none'; void res.offsetWidth; res.style.animation = '';
 var cv = $('#b-chart'), w = cv.clientWidth || 320, ctx = hiDPI(cv, w, 190);
-drawChart(ctx, 0, 0, w, 190, {fs: 11, series: [
-{pts: d.ptsF, color: 'rgba(230,230,230,.75)', width: 2, dash: [5, 5]},
-{pts: d.ptsN, color: RED, width: 3, glow: true}
+drawChart(ctx, 0, 0, w, 190, {fs: 11, floor: 0, series: [
+{pts: d.b, color: 'rgba(230,230,230,.75)', width: 2, dash: [5, 5]},
+{pts: d.a, color: RED, width: 3, glow: true}
 ]});
 settle(res);
 }
@@ -714,24 +752,24 @@ return B.c;
 });
 }
 function cardOne(d) {
-return ensureFonts('1RM 계산스쿼트벤치프레스데드리프트기타종목회로한최대무게약근력비대지구력자세보조자있을때만헬스계산기나도해보기').then(function () {
+return ensureFonts('1RM 계산스쿼트벤치프레스데드리프트기타종목회로한최대무게약근력비대지구력자세보조자있을때만헬스계산기나도해보기남김개이상').then(function () {
 var B = cardBase('1RM 계산'), x = B.x, W = B.W;
 x.textAlign = 'center'; x.textBaseline = 'alphabetic';
 x.font = '46px ' + NUM; x.fillStyle = RED; sText(x, 'ONE REP MAX', 540, 470, 16, 'center');
 x.fillStyle = '#fff'; fitFont(x, LIFT_NAME[d.lift], 900, 104, KR, 900); x.fillText(LIFT_NAME[d.lift], 540, 590);
 bigNumber(x, fmt(d.rm), 'KG', 540, 900, 300, 100);
 x.font = '800 40px ' + KR; x.fillStyle = '#9a9a9a'; x.textAlign = 'center';
-x.fillText(fmt(d.w) + 'kg × ' + d.r + '회 기준', 540, 990);
-var y0 = 1080, rh = 124;
+x.fillText(fmt(d.w) + 'kg × ' + d.r + '회' + (d.rir ? ' · ' + (d.rir >= 4 ? '4개 이상' : d.rir + '개') + ' 남김' : '') + ' 기준', 540, 990);
+var y0 = 1040, rh = 90;
 d.rows.forEach(function (r, i) {
 var y = y0 + i * rh;
 x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(80, y, W - 160, 2);
-x.textAlign = 'left'; x.font = '60px ' + NUM; x.fillStyle = RED; x.fillText(r.pc + '%', 96, y + 88);
-x.font = '76px ' + NUM; x.fillStyle = '#fff'; var kt = fmt(r.kg); x.fillText(kt, 300, y + 92);
-var kw = x.measureText(kt).width; x.font = '34px ' + NUM; x.fillStyle = '#8d8d8d'; x.fillText('KG', 300 + kw + 10, y + 92);
-x.textAlign = 'right'; x.font = '800 34px ' + KR; x.fillStyle = '#cfcfcf'; x.fillText(r.reps + ' · ' + r.goal, W - 96, y + 84);
+x.textAlign = 'left'; x.font = '52px ' + NUM; x.fillStyle = RED; x.fillText(r.pc + '%', 96, y + 68);
+x.font = '64px ' + NUM; x.fillStyle = '#fff'; var kt = fmt(r.kg); x.fillText(kt, 290, y + 70);
+var kw = x.measureText(kt).width; x.font = '30px ' + NUM; x.fillStyle = '#8d8d8d'; x.fillText('KG', 290 + kw + 10, y + 70);
+x.textAlign = 'right'; x.font = '800 30px ' + KR; x.fillStyle = '#cfcfcf'; x.fillText(r.reps + ' · ' + r.goal, W - 96, y + 64);
 });
-x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(80, y0 + 5 * rh, W - 160, 2);
+x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(80, y0 + d.rows.length * rh, W - 160, 2);
 x.textAlign = 'center'; x.font = '700 30px ' + KR; x.fillStyle = '#8d8d8d';
 x.fillText('최대 무게 도전은 보조자 있을 때만', 540, 1740);
 cardFooter(x, W, B.H);
@@ -739,8 +777,8 @@ return B.c;
 });
 }
 function cardBody(d) {
-return ensureFonts('몸 변화 예측근육키우기체지방줄이기목표까지개월년쯤완성빠르면한달평균지금보통헬스계산기나도해보기0123456789').then(function () {
-var B = cardBase('몸 변화 예측'), x = B.x, W = B.W, D = durTxt(d.months), F = durTxt(d.fast);
+return ensureFonts('몸 변화 예측근육키우기체지방줄이기목표까지개월년쯤완성늘어난체중그중빠진지방등한달주평균률헬스계산기나도해보기0123456789').then(function () {
+var B = cardBase('몸 변화 예측'), x = B.x, W = B.W, D = durTxt(d.months);
 var bulk = d.mode === 'bulk', tag = bulk ? '근육 키우기' : '체지방 줄이기';
 x.textAlign = 'center'; x.textBaseline = 'alphabetic';
 x.font = '900 40px ' + KR; var tw = x.measureText(tag).width + 60;
@@ -754,23 +792,23 @@ var ax = sx + aw + 22, ay = 598; x.beginPath(); x.moveTo(ax, ay); x.lineTo(ax + 
 x.fillStyle = '#fff'; x.fillText(b, sx + aw + ar, 640);
 x.textAlign = 'center'; x.font = '800 40px ' + KR; x.fillStyle = '#9a9a9a'; x.fillText('목표까지', 540, 735);
 bigNumber(x, D.n, D.u, 540, 1035, 280, 96, true);
-x.font = '800 40px ' + KR; x.fillStyle = '#d6d6d6'; x.textAlign = 'center';
-x.fillText((isFinite(d.months) ? dateAfter(d.months) + ' 완성' : '') + '  ·  빠르면 ' + F.txt, 540, 1118);
+var sub = (isFinite(d.months) ? dateAfter(d.months) + ' 완성  ·  ' : '') + (bulk ? '근육 +' + fmt(d.muscle) + 'kg · 지방 +' + fmt(d.fat) + 'kg' : '지방 -' + fmt(d.fat) + 'kg · 근육 등 -' + fmt(d.muscle) + 'kg');
+x.textAlign = 'center'; x.fillStyle = '#d6d6d6'; fitFont(x, sub, 800, 40, KR, 920); x.fillText(sub, 540, 1118);
 rrect(x, 80, 1170, W - 160, 510, 28); x.fillStyle = 'rgba(255,255,255,.035)'; x.fill(); x.strokeStyle = 'rgba(255,255,255,.08)'; x.lineWidth = 2; x.stroke();
-drawChart(x, 100, 1198, W - 200, 425, {fs: 26, series: [
-{pts: d.ptsF, color: 'rgba(230,230,230,.7)', width: 4, dash: [14, 12]},
-{pts: d.ptsN, color: RED, width: 8, glow: true}
+drawChart(x, 100, 1198, W - 200, 425, {fs: 26, floor: 0, series: [
+{pts: d.b, color: 'rgba(230,230,230,.7)', width: 4, dash: [14, 12]},
+{pts: d.a, color: RED, width: 8, glow: true}
 ]});
 x.textAlign = 'left'; x.font = '800 26px ' + KR; x.fillStyle = '#9a9a9a';
-var lx = W - 110 - x.measureText('빠르면').width - 60 - 40 - x.measureText('보통').width - 60;
+var l1 = d.leg[0], l2 = d.leg[1], lx = W - 110 - x.measureText(l2).width - 60 - 40 - x.measureText(l1).width - 60;
 x.save(); x.lineCap = 'round';
 x.strokeStyle = RED; x.lineWidth = 6; x.beginPath(); x.moveTo(lx, 1653); x.lineTo(lx + 44, 1653); x.stroke();
-x.fillText('보통', lx + 56, 1662);
-var lx2 = lx + 56 + x.measureText('보통').width + 40;
+x.fillText(l1, lx + 56, 1662);
+var lx2 = lx + 56 + x.measureText(l1).width + 40;
 x.strokeStyle = 'rgba(230,230,230,.75)'; x.lineWidth = 4; x.setLineDash([10, 8]); x.beginPath(); x.moveTo(lx2, 1653); x.lineTo(lx2 + 44, 1653); x.stroke();
-x.restore(); x.fillStyle = '#9a9a9a'; x.fillText('빠르면', lx2 + 56, 1662);
+x.restore(); x.fillStyle = '#9a9a9a'; x.fillText(l2, lx2 + 56, 1662);
 x.textAlign = 'center'; x.font = '700 30px ' + KR; x.fillStyle = '#8d8d8d';
-x.fillText(bulk ? '한 달 평균 +' + fmt(d.perMonth) + 'kg · 근육 위주 속도' : '한 달 평균 ' + fmt(d.perMonth) + 'kg · 근육 지키는 속도', 540, 1746);
+x.fillText((bulk ? '한 달 평균 +' + fmt(d.perMonth) + 'kg' : '한 주 평균 -' + fmt(d.perWeek) + 'kg') + (d.bf0 !== undefined ? ' · 체지방률 ' + fmt(d.bf0) + '% → ' + fmt(d.bf1) + '%' : ''), 540, 1746);
 cardFooter(x, W, B.H);
 return B.c;
 });
@@ -873,7 +911,7 @@ g.addEventListener('click', function (e) {
 var b = e.target.closest('button[data-v]'); if (!b) return;
 if (g.hasAttribute('data-toggle') && b.getAttribute('aria-checked') === 'true') b.setAttribute('aria-checked', 'false');
 else setSel(g.dataset.name, b.dataset.v);
-persist(); if (g.dataset.name === 'texp') updAcc();
+persist(); if (g.dataset.name === 'texp' || g.dataset.name === 'sqd') updAcc();
 });
 });
 $('#f-total').addEventListener('submit', function (e) { e.preventDefault(); calcTotal(); });
