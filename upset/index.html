@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#45101C">
+<meta name="robots" content="noindex">
+<title>UPSET 틱톡 크리에이터 베타 버전</title>
+<style>html,body{height:100%;margin:0;background:#0F0B0C;color:#B5A9A6;font:15px/1.5 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif}body{display:grid;place-items:center}p{margin:0;padding:24px;text-align:center}</style>
+</head>
+<body>
+<p id="m">UPSET 불러오는 중…</p>
+<script>
+/* The app is stored as 8 text pieces (app.N.txt); this page joins them and shows the result. */
+(async () => {
+  const N = 8, V = '2735a2cf';
+  try {
+    const parts = await Promise.all(Array.from({ length: N }, (_, i) => fetch('app.' + i + '.txt?v=' + V).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(t => JSON.parse(t))));
+    document.open(); document.write(parts.join('')); document.close();
+  } catch (e) {
+    document.getElementById('m').textContent = '불러오지 못했어요. 연결을 확인하고 새로고침해 주세요.';
+  }
+})();
+</script>
+</body>
+</html>
