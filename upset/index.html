@@ -15,7 +15,7 @@
    app.patch.txt: [find, replace] pairs made for the pieces of version "base", applied in order to the joined text.
    This page joins the pieces, applies the list and shows the result. After uploading fresh pieces, change V: an old list is then skipped. */
 (async () => {
-  const N = 8, V = '2735a2cf', PV = '13ec7a9f';
+  const N = 8, V = '2735a2cf', PV = '0c2a2db1';
   const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(t => JSON.parse(t));
   try {
     const [patch, ...parts] = await Promise.all([get('app.patch.txt?v=' + PV), ...Array.from({ length: N }, (_, i) => get('app.' + i + '.txt?v=' + V))]);
