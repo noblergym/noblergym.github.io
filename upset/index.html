@@ -11,19 +11,26 @@
 <body>
 <p id="m">UPSET 불러오는 중…</p>
 <script>
-/* The app is stored as 8 text pieces (app.N.txt, version V). Changes made since those pieces were uploaded are kept in
-   app.patch.txt: [find, replace] pairs made for the pieces of version "base", applied in order to the joined text.
-   This page joins the pieces, applies the list and shows the result. After uploading fresh pieces, change V: an old list is then skipped. */
+/* The app is stored as 11 text pieces (app-V.i.txt, V = the version of the page they make). Changes made since those pieces
+   were uploaded are kept in app-V.patch.txt: [find, replace] pairs applied in order to the joined text, giving version PV.
+   This page joins the pieces, applies the list, checks that the result is the version it expects and shows it.
+   Records are kept by the browser for this address, apart from these files: a new version reads the same records.
+   Fresh pieces go up under a new V, so files an older copy of this page asks for are never changed under it. */
 (async () => {
-  const N = 8, V = '2735a2cf', PV = '56efaf24';
+  const N = 11, V = '2e36f804', PV = '2e36f804';
   const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(t => JSON.parse(t));
   try {
-    const [patch, ...parts] = await Promise.all([get('app.patch.txt?v=' + PV), ...Array.from({ length: N }, (_, i) => get('app.' + i + '.txt?v=' + V))]);
+    const [patch, ...parts] = await Promise.all([get('app-' + V + '.patch.txt?v=' + PV), ...Array.from({ length: N }, (_, i) => get('app-' + V + '.' + i + '.txt'))]);
     let html = parts.join('');
     if (patch.base === V) for (const [a, b] of patch.pairs) { if (!html.includes(a)) throw new Error('patch'); html = html.replace(a, () => b); }
+    if (window.crypto && crypto.subtle && window.TextEncoder) {
+      const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(html));
+      const h = Array.from(new Uint8Array(d), x => x.toString(16).padStart(2, '0')).join('').slice(0, 8);
+      if (h !== (patch.base === V ? patch.v : V)) throw new Error('version');
+    }
     document.open(); document.write(html); document.close();
   } catch (e) {
-    document.getElementById('m').textContent = '불러오지 못했어요. 연결을 확인하고 새로고침해 주세요.';
+    document.getElementById('m').textContent = '불러오지 못했어요. 연결을 확인하고 새로고침해 주세요. 기록은 그대로 있어요.';
   }
 })();
 </script>
