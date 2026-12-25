@@ -1,0 +1,17 @@
+{
+  "name": "UPSET 헬스 기록",
+  "short_name": "UPSET",
+  "description": "지난번보다 조금 더. 다음 목표는 앱이 정해 주는 헬스 기록 앱이에요.",
+  "lang": "ko",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1A070C",
+  "theme_color": "#45101C",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
