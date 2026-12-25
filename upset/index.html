@@ -6,33 +6,60 @@
 <meta name="theme-color" content="#45101C">
 <meta name="robots" content="noindex">
 <title>UPSET 틱톡 크리에이터 베타 버전</title>
-<style>html,body{height:100%;margin:0;background:#0F0B0C;color:#B5A9A6;font:15px/1.5 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif}body{display:grid;place-items:center}p{margin:0;padding:24px;text-align:center}</style>
+<meta name="description" content="지난번보다 조금 더. 다음 목표는 앱이 정해 주는 헬스 기록 앱이에요.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0BAMAAADP4xsBAAAAGFBMVEX////68fPsz9TboavIcIC7UGStLESoHjg60HOYAAAC6ElEQVR42u2YPXPaQBCGVwdpUomPJp1soEsByaRzESBxlcbg/Jb8KTKp0tixnZ7E0CcBZlLaDNdlPGOhFEZCQro93a1wUiyNDp149Ogkce+e8wH29RHAaEYzmtGMZjSjGc1oRjOa0YxmNKMZnf1Zz6TmiLIl+eeFFG/b1tYrtdf9Rwnrc9y7dKTqCc4/X98dKPpGEgCC3x0767MJBOOr7L7bBQAA3Egr9P0UAOBb5o+Dy832kxX64uE5mCLSGm0VOmReI9IabSV6s/UxaVxbh15LRBrXVqHnYUNi0qi29kWXmDSqbf4fkpDGtI3RSWlMWxClEW1BlEa0BVVarS2o0mptQZZWaguytFJb0KVV2oIurdIWBUgrtI3Ql8rLuSKi/YWy6xcRvTQ7qwl6jvQR0fLfoFf/f1J1Ug2o0NBu2KhFidFL9dmhQ47TjXb1dvss0YebbX3LCZsOEV16uGqnFxv1XqLLGi26u9LRlz71CWl6ACAGiYelDwBQb1PR4rQDtffJa68PPac5pJdJpePj9KU0uSRlNKMZ/YhoF0sIQXraLco6IFlX9mftYEEvQNKHAXqN5Uq3cPSiILTcGxrSq0++pKE99X1cpg8yeq5ddZkxyfdSCF12BH+qWEyzRh9Grd31uNuoVbVDC1UhGqsRPUu0qyiffyyo6Njdv4nXsv62HheW6LjSeHsn/VEsAdpOBY3Y8J6FY7IcLbLuNJgl1ZK7fcWD8axTdYPVLPG0tG3RTvtr/A38kj63Zz03vtDMIjX7abfs4j/t2qMdfCx144H+DbzEayZKDilj2uI1KeL0MGmXhH7S1pWn9hGnT5DWoMuqAS2dkOPkq+wnzDmlJ1XRNzmjWZysDzJ2trpQRL5updnNQUHRvTV0d3fki8o5Vhaale+TmMubTt5liCP9MU8bz/5spoXq83cHeQN+vvWQRmM9l6sKVHNzDZZaRIPrRkYzmtGMZjSjGc1oRjOa0YxmNKMZ/Yjov8Edzi+iygToAAAAAElFTkSuQmCC">
+<link rel="apple-touch-icon" sizes="180x180" href="https://wsrv.nl/?url=noblergym.github.io/upset/icon.svg?v=1&amp;w=180&amp;h=180&amp;output=png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="UPSET">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="UPSET">
+<meta property="og:title" content="UPSET · 헬스 기록 앱 (베타)">
+<meta property="og:description" content="루틴만 넣으면 다음 목표는 앱이 정해요. 지난번보다 조금 더.">
+<meta property="og:url" content="https://noblergym.github.io/upset/">
+<meta property="og:image" content="https://wsrv.nl/?url=noblergym.github.io/upset/og.svg?v=1">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="600">
+<meta property="og:image:alt" content="UPSET 지난번보다 조금 더">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..800&display=swap">
+<link rel="stylesheet" href="app-98cc8190.1.css">
+<link rel="stylesheet" href="app-2e347fb1.2.css">
 </head>
 <body>
-<p id="m">UPSET 불러오는 중…</p>
-<script>
-/* The app is stored as 11 text pieces (app-V.i.txt, V = the version of the page they make). Changes made since those pieces
-   were uploaded are kept in app-V.patch.txt: [find, replace] pairs applied in order to the joined text, giving version PV.
-   This page joins the pieces, applies the list, checks that the result is the version it expects and shows it.
-   Records are kept by the browser for this address, apart from these files: a new version reads the same records.
-   Fresh pieces go up under a new V, so files an older copy of this page asks for are never changed under it. */
-(async () => {
-  const N = 11, V = '7ab3cbc0', PV = '7ab3cbc0';
-  const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(t => JSON.parse(t));
-  try {
-    const [patch, ...parts] = await Promise.all([get('app-' + V + '.patch.txt?v=' + PV), ...Array.from({ length: N }, (_, i) => get('app-' + V + '.' + i + '.txt'))]);
-    let html = parts.join('');
-    if (patch.base === V) for (const [a, b] of patch.pairs) { if (!html.includes(a)) throw new Error('patch'); html = html.replace(a, () => b); }
-    if (window.crypto && crypto.subtle && window.TextEncoder) {
-      const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(html));
-      const h = Array.from(new Uint8Array(d), x => x.toString(16).padStart(2, '0')).join('').slice(0, 8);
-      if (h !== (patch.base === V ? patch.v : V)) throw new Error('version');
-    }
-    document.open(); document.write(html); document.close();
-  } catch (e) {
-    document.getElementById('m').textContent = '불러오지 못했어요. 연결을 확인하고 새로고침해 주세요. 기록은 그대로 있어요.';
-  }
-})();
-</script>
+<claude-header id="hdr"><div class="brand" id="brand"><b>UPSET</b></div></claude-header>
+<main id="main" class="wrap"><section class="sec card load"><p class="mute">기록 불러오는 중…</p><div class="ld"><i></i></div></section></main>
+<nav class="tabs" aria-label="메뉴"><div id="tabs">
+<button data-a="tab" data-v="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z"/></svg>홈</button>
+<button data-a="tab" data-v="log"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>기록</button>
+<button data-a="tab" data-v="prog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9"/><path d="M15 6h5v5"/></svg>성장</button>
+<button data-a="tab" data-v="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5v5M6.5 7v10M17.5 7v10M21 9.5v5M6.5 12h11"/></svg>루틴</button>
+<button data-a="tab" data-v="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>설정</button>
+</div></nav>
+<section id="wo" class="ovl" hidden aria-label="운동 기록 중"></section>
+<section id="ed" class="ovl" hidden aria-label="운동하는 날 편집"></section>
+<section id="ov" class="ovl" hidden></section>
+<div id="dlg" class="dlg" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script>window.upFail=function(){if(window.upFailed)return;window.upFailed=1;var m=document.getElementById('main');if(m)m.innerHTML='<section class="sec card"><p class="lab">화면을 불러오지 못했어요</p><p class="empty-t">인터넷 연결을 확인하고 다시 열어 주세요. 저장된 기록은 그대로예요.</p><button class="btn" onclick="location.reload()">다시 열기</button></section>'}</script>
+<script defer src="app-463dfc0e.1.js" onerror="upFail()"></script>
+<script defer src="app-caff7084.2.js" onerror="upFail()"></script>
+<script defer src="app-aee979e5.3.js" onerror="upFail()"></script>
+<script defer src="app-74bf31a2.4.js" onerror="upFail()"></script>
+<script defer src="app-0180dc19.5.js" onerror="upFail()"></script>
+<script defer src="app-60950ebe.6.js" onerror="upFail()"></script>
+<script defer src="app-7abd6ac0.7.js" onerror="upFail()"></script>
+<script defer src="app-6b9be2fb.8.js" onerror="upFail()"></script>
+<script defer src="app-7349b556.9.js" onerror="upFail()"></script>
+<script defer src="app-0508bb79.10.js" onerror="upFail()"></script>
+<script defer src="app-0a17d21d.11.js" onerror="upFail()"></script>
+<script defer src="app-f134befa.12.js" onerror="upFail()"></script>
 </body>
 </html>
