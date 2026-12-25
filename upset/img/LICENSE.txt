@@ -1,4 +1,6 @@
-Exercise pictures in this folder (ek*.svg)
+Exercise pictures in this folder
+
+1. ek0001 ... ek0999 (ek<number>a.svg, ek<number>b.svg)
 
 Source: Everkinetic open data by Greg Priday
         https://github.com/everkinetic/data  (based on http://everkinetic.com)
@@ -6,11 +8,13 @@ License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0
          https://creativecommons.org/licenses/by-sa/4.0/
 
 Changes: the white background was removed, the line colour was changed to light grey
-for a dark screen, each pair of poses was cropped to the same square, and the
-drawings were saved as 240 x 240 WebP images. These adapted pictures are shared
-under the same CC BY-SA 4.0 license.
+for a dark screen, line weight was evened out, each pair of poses was aligned and
+cropped to the same square, and the drawings were traced to small vector files (SVG).
+These adapted pictures are shared under the same CC BY-SA 4.0 license.
 
 File names: ek<id>a = relaxed / start pose, ek<id>b = tension / end pose,
 where <id> is the Everkinetic exercise id.
 
-Changes in this copy: the pictures here are vector tracings (SVG) of the white-line versions used in the app.
+2. ekm01 ... ekm29 (ekm<number>a.svg, ekm<number>b.svg)
+
+Drawn for UPSET. Not part of the Everkinetic set.
