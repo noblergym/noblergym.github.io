@@ -17,7 +17,7 @@
    Records are kept by the browser for this address, apart from these files: a new version reads the same records.
    Fresh pieces go up under a new V, so files an older copy of this page asks for are never changed under it. */
 (async () => {
-  const N = 11, V = '2e36f804', PV = '2e36f804';
+  const N = 11, V = '7ab3cbc0', PV = '7ab3cbc0';
   const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(t => JSON.parse(t));
   try {
     const [patch, ...parts] = await Promise.all([get('app-' + V + '.patch.txt?v=' + PV), ...Array.from({ length: N }, (_, i) => get('app-' + V + '.' + i + '.txt'))]);
